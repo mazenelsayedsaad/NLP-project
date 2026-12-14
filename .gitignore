@@ -1,0 +1,6 @@
+data/*.tsv
+models/
+results/errors_test.tsv
+submission.tsv
+__pycache__/
+*.log

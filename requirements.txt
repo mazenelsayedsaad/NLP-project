@@ -1,0 +1,11 @@
+joblib==1.6.0
+matplotlib==3.11.2
+numpy==2.5.4
+onnx==1.23.2
+onnxruntime==1.31.0
+pandas==3.0.6
+python-pptx==1.0.2
+scikit-learn==1.9.1
+tokenizers==0.23.3
+torch==2.15.0
+transformers==5.27.1
