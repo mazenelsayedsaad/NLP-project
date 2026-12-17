@@ -77,8 +77,6 @@ Claude (Anthropic) wrote the code, ran the experiments and drafted the paper and
 at the team's request. The team is responsible for reviewing and verifying everything.
 
 ## Individual contributions
-| Member | Experiments and modelling owned |
-|---|---|
-| Member One | to be completed |
-| Member Two | to be completed |
-| Member Three | to be completed |
+|Mazen ELasyed saad    | TF-IDF baselines and the hybrid |
+|Wael Mounir Hussein   | MiniLM fine-tuning              |
+|yousry Hani Mohamed   | Multi-task learning and FGM     |
