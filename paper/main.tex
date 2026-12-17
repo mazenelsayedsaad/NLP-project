@@ -1,0 +1,203 @@
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}
+\usepackage{times,latexsym,graphicx,booktabs,amsmath,url}
+\usepackage[T1]{fontenc}
+\title{SemEval-2027 Task 8: A Compact, Leakage-Aware System for\\ Stereotype Detection in LGBTQIA+-Related YouTube Comments}
+\author{Mazen ELasyed saad \and Wael Mounir Hussein \and yousry Hani Mohamed \\ Natural Language Processing, Alexandria University}
+\begin{document}
+\maketitle
+\begin{abstract}
+We describe a system for Subtask A (stereotype detection) of StereoQueerEval, using the English training data. We fine-tune a small transformer (all-MiniLM-L6-v2) and study, in a ladder of controlled changes, the effect of adding video metadata, an auxiliary hate-speech objective and adversarial perturbation of word embeddings. All comments from one video are kept in the same data split. On an internal test split, the system selected on development data (context-aware model combined with a TF-IDF classifier) reaches 0.749 macro-F1 (95\% video-level bootstrap interval 0.706--0.784), against 0.725 for the best baseline; this gain is not statistically reliable. Our key finding is that none of the added components gave a consistent improvement over fine-tuning on the comment alone, and that conclusions drawn from the development split did not reliably carry over to the test split. Official test results are not yet available.
+\end{abstract}
+
+\section{Introduction}
+Stereotypes attribute fixed traits, motives or behaviours to people because they belong to a group. Toward LGBTQIA+ people they often appear without slurs: as claims about what ``they'' want, as appeals to religious or natural order, or as sarcasm. Such content is easy to miss with keyword filters, and moderation tools must also avoid flagging supportive or self-descriptive speech that merely names an identity. StereoQueerEval \citep{task} studies the identification of stereotypes and hate speech targeting this community in YouTube comments, in several languages. We address Subtask A in English: given a comment (with the title and description of its video), predict whether it expresses a stereotype.
+
+The data are small (2,989 comments) and clustered: they come from only 245 videos. This raises two questions that shape our work. First, how should performance be estimated without letting a model memorise the topic of a video? Second, which additions to a standard fine-tuned encoder actually help at this scale?
+
+Our approach is a compact encoder that can be trained on a single CPU core, so that every result can be reproduced without a GPU. Our contributions are: (i) a video-grouped train/development/test protocol; (ii) four baselines and a four-step ablation ladder; (iii) a hybrid of a neural and a lexical classifier; and (iv) an error analysis with uncertainty estimates, including negative results.
+
+\section{Background and Related Work}
+\paragraph{Task and data.} The English training file contains, for each instance, an identifier, the video title and description, the comment, a binary stereotype label, a three-way hate-speech label (none, implicit, explicit) and a target annotation. In the file we received, 1,326 comments (44.4\%) are labelled as containing a stereotype and 1,663 are not. The hate-speech labels are: none 1,407, explicit 810 and implicit 772. A target other than \emph{none} is annotated for 1,582 comments. The median comment has 17 words, although some are much longer. Table~\ref{tab:data} shows our splits.
+
+\paragraph{Why group by video.} Comments under one video share a topic, speaker and audience. If some of them were used for training and others for evaluation, a classifier could score well by recognising the video and recalling its typical label, especially when the title is part of the input. Such a score would not describe behaviour on new videos. Grouping removes this shortcut, at the price of higher variance, since the effective number of independent units is closer to the number of videos than to the number of comments. For the same reason our bootstrap resamples videos rather than single comments.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Split & Comments & Videos & Stereotype \\
+\midrule
+Train & 2,147 & 179 & 44.4\% \\
+Dev & 421 & 33 & 44.2\% \\
+Test (internal) & 421 & 33 & 44.2\% \\
+\bottomrule
+\end{tabular}
+\caption{Internal splits of the training data. No video appears in two splits.}
+\label{tab:data}
+\end{table}
+
+\paragraph{Prior work.} Benchmarks such as StereoSet \citep{stereoset} measure stereotypical associations inside language models, and WinoQueer \citep{winoqueer} does so specifically for anti-LGBTQ+ bias with community input. These works probe models rather than classify user text, but they warn that pretrained encoders may carry biases into a classifier. Closer to our setting, \citet{chak} built a multilingual dataset of YouTube comments annotated for homophobia and transphobia. Contextual encoders such as BERT \citep{bert} are the usual starting point for classification tasks of this kind. MiniLM \citep{minilm} compresses such encoders by distilling self-attention, and the Sentence-BERT framework \citep{sbert} provides the all-MiniLM-L6-v2 checkpoint that we use.
+
+Two general training techniques are relevant. Multi-task learning \citep{mtl} shares a representation across related objectives, which can act as a regulariser when data are limited. Adversarial training for text \citep{fgm} perturbs word embeddings in the direction that most increases the loss, encouraging predictions that are stable under small changes of the input representation.
+
+\section{System Description}
+\subsection{Preprocessing}
+We remove the \texttt{[URL]} placeholder and collapse repeated whitespace. We keep case handling to the uncased tokenizer of the encoder, and we keep emoji, punctuation and other placeholders, since they may signal tone. No external training data, translation or augmentation is used.
+
+\subsection{Baselines}
+The \textbf{majority} baseline always predicts the most frequent training class. The \textbf{TF-IDF} baseline concatenates word 1--2-gram features (minimum document frequency 2) and within-word character 3--5-gram features (minimum frequency 3), with sublinear term frequency, and trains a class-balanced logistic regression ($C{=}4$) using scikit-learn \citep{sklearn}. A second version appends the video title to the comment. The \textbf{frozen encoder} baseline mean-pools MiniLM token vectors and trains the same kind of classifier without updating the encoder.
+
+\subsection{Fine-tuned variants}
+All variants use a 6-layer, 384-dimensional encoder \citep{minilm}, loaded with the Transformers library \citep{hf}. The vector of the first (\texttt{[CLS]}) token passes through dropout ($p{=}0.2$) and a linear layer. Each variant changes one thing relative to the previous one.
+
+\textbf{A (comment only).} The input is the comment, and the loss is cross-entropy on the stereotype label.
+
+\textbf{B (video context).} The title and description form a second segment. The comment is placed first, and only the context is truncated to fit 128 tokens (unless the comment alone is too long).
+
+\textbf{C (multi-task).} A second linear head predicts the three hate-speech classes. With $L_s$ the stereotype loss and $L_h$ the hate-speech loss, we minimise $L = L_s + 0.5\,L_h$. The auxiliary labels are used only in training, never as input.
+
+\textbf{D (FGM).} After the normal backward pass, we add to the word-embedding matrix $E$ the perturbation $\delta = \epsilon\, g / \lVert g \rVert_2$, where $g$ is the gradient with respect to $E$ and $\epsilon{=}1$. A second backward pass accumulates the adversarial gradient, then $E$ is restored \citep{fgm}. This roughly doubles training cost.
+
+\subsection{Ensembles}
+For variants A--C we average the positive-class probabilities of two seeds. We also form a hybrid $p = w\,p_{\text{neural}} + (1-w)\,p_{\text{tfidf}}$, choosing $w \in \{0, 0.1, \ldots, 1\}$ by development macro-F1. The decision threshold is fixed at 0.5 throughout.
+
+\subsection{Training setup and hyperparameters}
+We use AdamW \citep{adamw} with learning rate $5{\times}10^{-5}$, weight decay 0.01, batch size 16, four epochs, linear warm-up over 10\% of steps followed by linear decay, and gradient clipping at 1.0. Batches group examples of similar length to reduce padding. The model after the last epoch is evaluated; we do not pick the best epoch. These values, listed in Table~\ref{tab:hp}, were fixed in advance and were not searched.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Encoder & all-MiniLM-L6-v2 \\
+Maximum length & 128 tokens \\
+Pooling & first token \\
+Dropout & 0.2 \\
+Optimiser & AdamW \\
+Learning rate & $5\times10^{-5}$ \\
+Weight decay & 0.01 \\
+Batch size / epochs & 16 / 4 \\
+Warm-up & 10\% of steps \\
+Gradient clipping & 1.0 \\
+Auxiliary loss weight (C, D) & 0.5 \\
+FGM $\epsilon$ (D) & 1.0 \\
+\bottomrule
+\end{tabular}
+\caption{Settings shared by the fine-tuned variants.}
+\label{tab:hp}
+\end{table}
+
+\section{Experimental Setup}
+\paragraph{Splits.} We use stratified group folds (seven folds, split seed 13), with the pair (title, description) as the group. One fold is the test split, one the development split, and the remaining five are used for training. The official test data of the task are not part of this study.
+
+\paragraph{Metric.} We report macro-averaged F1 over the two classes, together with accuracy. We adopted macro-F1 as our working metric; it should be checked against the official evaluation script before submission.
+
+\paragraph{Selection.} All choices, including the hybrid weight and the system to submit, use development data only. The submitted candidate is the ensemble with the highest development macro-F1. Test figures are reported for all systems for transparency.
+
+\paragraph{Seeds and uncertainty.} Variants A--C are trained with seeds 1 and 2, and we report the mean and (population) standard deviation. Variant D was trained with a single seed because of its cost, so its figures carry more uncertainty. For the selected system we compute a 95\% percentile bootstrap interval \citep{boot} with 2,000 resamples of whole videos, and a paired interval for its difference from the best baseline.
+
+\paragraph{Implementation and compute.} The system uses PyTorch and needs no GPU (a first run used one CPU core and about 3\,GB of memory). All numbers reported here come from a final run on Google Colab (Python 3.13, scikit-learn 1.9.1). The first run gave slightly different scores, for example 0.739 instead of 0.749 test macro-F1 for the selected system, which shows how noisy a 421-comment test split is. The encoder weights are taken from an ONNX export distributed as a pinned npm package, verified by SHA-256, and converted to PyTorch; the converted model matches the export with a maximum absolute difference of about $3{\times}10^{-5}$ on test inputs.
+
+\paragraph{Official baseline.} We did not obtain an organisers' baseline score, so no comparison with it is made.
+
+\section{Results}
+\begin{table*}[t]
+\centering\small
+\input{tab_main.tex}
+\caption{Baselines and single models on the internal splits ($n$ = number of seeds; macro-F1; accuracy on test).}
+\label{tab:main}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\input{tab_ens.tex}
+\caption{Seed ensembles and hybrids with TF-IDF. Hybrid weights were tuned on the development split, so their development scores are optimistic.}
+\label{tab:ens}
+\end{table*}
+
+\paragraph{Baselines.} Table~\ref{tab:main} shows that the majority class reaches only 0.358 macro-F1. The lexical model is strong: 0.718 on development and 0.725 on test. The frozen encoder is slightly below it on both splits, so the pretrained representation alone does not beat character and word n-grams here. Adding the title to TF-IDF lowers the development score to 0.655 while leaving the test score near the comment-only model (0.719).
+
+\paragraph{Ablation.} Fine-tuning on the comment alone (A) is clearly above the lexical baseline on development (0.765) and moderately above it on test (0.757). Adding context (B) lowers both means (0.739 and 0.726). Adding the auxiliary task (C) raises both means over B (0.750 and 0.740), but they stay below A. FGM (D) gives 0.732 on development and 0.749 on test: lower than C on development and higher on test. Since D has one seed, and the other differences are of the order of one or two points on 421 examples, we do not claim that any addition is better than A.
+
+\paragraph{Ensembles and selected system.} In Table~\ref{tab:ens}, the hybrid of B and TF-IDF has the highest development score (0.773), with weight 0.7 on the lexical model, although the comment-only hybrid is almost tied (0.7728 against 0.7731). It is therefore our selected system. Its test score is 0.749 (precision 0.704 and recall 0.753 on the stereotype class), lower than the comment-only hybrid (0.761). We keep the development-based choice, since switching after seeing test scores would bias the estimate. The 95\% interval of the selected system is 0.706--0.784. Its difference from the TF-IDF baseline has interval $-0.017$ to $0.066$, which includes zero. Figure~\ref{fig:f1} summarises the comparison.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{../results/macro_f1.png}
+\caption{Macro-F1 of the baselines, single models and selected system. Error bars show the standard deviation over seeds where available.}
+\label{fig:f1}
+\end{figure*}
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\input{tab_class.tex}}
+\caption{Precision, recall and F1 on the stereotype class, with macro-F1, on the internal test split. For multiple seeds, values are means.}
+\label{tab:class}
+\end{table}
+
+\paragraph{Per-class behaviour.} Table~\ref{tab:class} separates the two kinds of error. The class-balanced TF-IDF classifier reaches recall 0.731 at precision 0.677. The fine-tuned comment-only model improves both (0.790 and 0.700). The frozen encoder has high recall (0.790) but the lowest precision among the trained systems (0.645): without fine-tuning it flags more comments that merely mention the topic. The selected hybrid is more conservative than the comment-only model (precision 0.704, recall 0.753). In moderation, the preferred balance depends on what happens to a flagged comment; with human review, higher recall may be acceptable, while automatic removal calls for much higher precision than any system here achieves.
+
+\paragraph{Official leaderboard.} The evaluation period had not opened when this version was written. No official score is reported.
+
+\section{Analysis and Discussion}
+\subsection{Quantitative error analysis}
+On the 421 test comments the selected system makes 105 errors: 59 false positives and 46 false negatives (176 true negatives, 140 true positives). Accuracy is similar across the hate-speech categories: 0.760 for comments without hate speech (204), 0.740 for explicit (127) and 0.744 for implicit hate speech (90). By length, it is 0.713 for 1--10 words (122), 0.769 for 11--25 (160), 0.783 for 26--50 (69) and 0.743 above 50 words (70). Very short comments are the weakest bin, consistent with their limited evidence. Among the larger target annotations, accuracy is 0.829 for individual transgender targets (41), 0.768 for transgender people as a group (82) and 0.622 for the LGBTQIA+ community in general (37). These subgroups are small, so the differences are only indicative.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\input{tab_err.tex}
+\caption{Accuracy of the selected system on test subsets. Only the larger target categories are shown.}
+\label{tab:err}
+\end{table}
+\subsection{Qualitative examples}
+We paraphrase examples to limit the reproduction of offensive text and of user content. The scores are the probabilities of the selected system on the internal test split, from the final run.
+
+\textbf{Missed stereotypes.} (1) A sarcastic remark that gullible followers will love the idea scored 0.04: the stance is carried by irony and by a referent outside the comment. (2) A short comment using \emph{gay} as a dismissive adjective scored 0.18; the word probably also appears often in neutral comments. (3) A short religious exhortation to stand on divine truth scored 0.19, as its opposition to the video is only implied. (4) A complaint that the channel should report news instead of such topics scored 0.18. (5) A short question asking why people in one country ``idolise'' transgender people scored 0.24; the stereotype is in the framing of the question, not in a clearly negative word.
+
+\textbf{False alarms.} (1) A supportive comment about a bisexual woman, which mentions a taboo among gay women about going back and forth and asks others to let people choose their partners, scored 0.92: describing a group norm can look like a generalisation to the model. (2) A comment praising God for creating intersex people, and warning against judging others, scored 0.91, so religious vocabulary appears to outweigh the supportive stance. (3) A comment disputing that a condemning text is the word of God scored 0.85. (4) An aggressive insult aimed at a speaker over working people's issues scored 0.85, which suggests that hostile tone is partly treated as evidence of a stereotype; this comment carries an implicit hate-speech label but no stereotype label. (5) A neutral remark that a named public figure's daughter is bisexual scored 0.81, so a bare mention of an identity can be enough to trigger a flag.
+
+\subsection{Discussion}
+\paragraph{Why context did not help.} The same title and description are shared by every comment of a video, so they cannot separate comments within that video. They may also encourage the model to learn which training videos attract stereotypes, which does not transfer to unseen videos, and they take up part of a short input window. These are hypotheses; we did not test them separately.
+
+\paragraph{Development versus test.} The ranking of systems changes between the two splits. With 33 videos in each, a few videos can move macro-F1 by several points. A grouped cross-validation over all folds would give a more stable basis for selection and is our first recommendation.
+
+\paragraph{Why the hybrid leans lexical.} The weight on TF-IDF chosen on development is 0.5, 0.7 and 0.6 for the A, B and C hybrids, so it is never smaller than the neural weight. Lexical and neural models likely make partly different errors, but the small development set means the weight itself is noisy.
+
+\paragraph{What the errors suggest.} The missed cases mostly require information that is not in the words of the comment: irony, the stance of the video, or who the unnamed referent is. The false alarms show the opposite problem, where familiar religious or group-related wording is present but the stance is supportive or descriptive. Both point to stance as the missing signal. Modelling stance toward the target explicitly, for example as a further auxiliary task with suitable annotations, is a plausible direction that we have not tested.
+
+\subsection{Limitations}
+The encoder is very small and was designed for sentence similarity, and larger or domain-specific encoders were not evaluated. Hyperparameters were not tuned. Only English data were used. Two seeds (one for D) give a weak estimate of variance. The internal test split is not the official test set. Finally, we did not measure fairness across identity terms, for instance with counterfactual substitutions.
+
+\section{Conclusion and Future Work}
+We built a reproducible, CPU-only system for stereotype detection with a video-grouped evaluation. A fine-tuned MiniLM improves modestly on a strong n-gram baseline, but the added components did not show a reliable benefit, and the selected system's advantage on held-out data is within sampling noise. Future work should use grouped cross-validation for selection, evaluate larger encoders, test context in a form that cannot act as a video identifier, and add counterfactual tests for identity-term bias.
+
+\section*{Ethics Statement}
+The data contain offensive statements about LGBTQIA+ people and were obtained under the task's data usage agreement; we do not redistribute them. A classifier of this kind can wrongly flag supportive, religious or self-descriptive speech and can miss coded hostility, as our examples show. It should not be used for automatic moderation or for judging individuals without human review and a way to appeal. Annotating stereotypes involves judgement, and labels may reflect annotators' perspectives.
+
+\section*{Declaration of AI-Tool Use}
+An AI assistant (Claude, by Anthropic) wrote the initial code, ran the initial experiments and drafted this paper and the slides at the team's request. The team members reviewed the work, reran the experiments on Google Colab and take full responsibility for the submission.
+
+\bibliographystyle{acl_natbib}
+\bibliography{refs}
+
+\appendix
+\section{Author Contribution Statement}
+The table below lists the experiments and modelling work owned by each member. An AI assistant was used to write the initial code and run the initial experiments, as stated in the AI-tool declaration.
+
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+Member & Experiments and modelling owned \\
+\midrule
+Mazen ELasyed saad & TF-IDF baselines and the hybrid \\
+Wael Mounir Hussein & MiniLM fine-tuning \\
+yousry Hani Mohamed & Multi-task learning and FGM \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Reproduction}
+The command \texttt{bash run\_all.sh} downloads the encoder, runs all baselines and variants, and rebuilds the tables and figure. Seeds are fixed and deterministic PyTorch algorithms are enabled. Small numerical differences may occur across hardware and library versions; the reported numbers come from a run on Google Colab (Python 3.13).
+\end{document}

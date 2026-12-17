@@ -1,0 +1,75 @@
+\begin{thebibliography}{13}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Caruana(1997)}]{mtl}
+Rich Caruana. 1997.
+\newblock Multitask learning.
+\newblock \emph{Machine Learning}, 28:41--75.
+
+\bibitem[{Chakravarthi et~al.(2021)}]{chak}
+Bharathi~Raja Chakravarthi et~al. 2021.
+\newblock Dataset for identification of homophobia and transophobia in
+  multilingual {YouTube} comments.
+\newblock \emph{arXiv preprint arXiv:2109.00227}.
+
+\bibitem[{Devlin et~al.(2019)Devlin, Chang, Lee, and Toutanova}]{bert}
+Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. 2019.
+\newblock {BERT}: Pre-training of deep bidirectional transformers for language
+  understanding.
+\newblock In \emph{Proceedings of NAACL-HLT}.
+
+\bibitem[{Efron and Tibshirani(1993)}]{boot}
+Bradley Efron and Robert~J. Tibshirani. 1993.
+\newblock \emph{An Introduction to the Bootstrap}.
+\newblock Chapman \& Hall.
+
+\bibitem[{Felkner et~al.(2023)Felkner, Chang, Jang, and May}]{winoqueer}
+Virginia Felkner, Ho-Chun~Herbert Chang, Eugene Jang, and Jonathan May. 2023.
+\newblock {WinoQueer}: A community-in-the-loop benchmark for anti-{LGBTQ+} bias
+  in large language models.
+\newblock In \emph{Proceedings of ACL}.
+
+\bibitem[{Loshchilov and Hutter(2019)}]{adamw}
+Ilya Loshchilov and Frank Hutter. 2019.
+\newblock Decoupled weight decay regularization.
+\newblock In \emph{Proceedings of ICLR}.
+
+\bibitem[{Miyato et~al.(2017)Miyato, Dai, and Goodfellow}]{fgm}
+Takeru Miyato, Andrew~M. Dai, and Ian Goodfellow. 2017.
+\newblock Adversarial training methods for semi-supervised text classification.
+\newblock In \emph{Proceedings of ICLR}.
+
+\bibitem[{Nadeem et~al.(2021)Nadeem, Bethke, and Reddy}]{stereoset}
+Moin Nadeem, Anna Bethke, and Siva Reddy. 2021.
+\newblock {StereoSet}: Measuring stereotypical bias in pretrained language
+  models.
+\newblock In \emph{Proceedings of ACL-IJCNLP}.
+
+\bibitem[{Pedregosa et~al.(2011)}]{sklearn}
+Fabian Pedregosa et~al. 2011.
+\newblock Scikit-learn: Machine learning in {P}ython.
+\newblock \emph{Journal of Machine Learning Research}, 12:2825--2830.
+
+\bibitem[{Reimers and Gurevych(2019)}]{sbert}
+Nils Reimers and Iryna Gurevych. 2019.
+\newblock Sentence-{BERT}: Sentence embeddings using {S}iamese {BERT}-networks.
+\newblock In \emph{Proceedings of EMNLP-IJCNLP}.
+
+\bibitem[{{StereoQueerEval Organizers}(2026)}]{task}
+{StereoQueerEval Organizers}. 2026.
+\newblock {StereoQueerEval}: Identification of stereotypes and hate speech
+  targeting the {LGBTQIA+} community ({SemEval-2027} task 8).
+\newblock \url{https://stereoqueereval.github.io}.
+
+\bibitem[{Wang et~al.(2020)Wang, Wei, Dong, Bao, Yang, and Zhou}]{minilm}
+Wenhui Wang, Furu Wei, Li~Dong, Hangbo Bao, Nan Yang, and Ming Zhou. 2020.
+\newblock {MiniLM}: Deep self-attention distillation for task-agnostic
+  compression of pre-trained transformers.
+\newblock In \emph{Advances in Neural Information Processing Systems}.
+
+\bibitem[{Wolf et~al.(2020)}]{hf}
+Thomas Wolf et~al. 2020.
+\newblock Transformers: State-of-the-art natural language processing.
+\newblock In \emph{Proceedings of EMNLP: System Demonstrations}.
+
+\end{thebibliography}

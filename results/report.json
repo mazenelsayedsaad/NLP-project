@@ -1,0 +1,93 @@
+{
+  "selected": "context_hybrid",
+  "tfidf_weight": 0.7,
+  "best_baseline": "tfidf_comment",
+  "split_sizes": {
+    "test": 421,
+    "dev": 421,
+    "train": 2147
+  },
+  "split_videos": {
+    "test": 33,
+    "dev": 33,
+    "train": 179
+  },
+  "positive_rate": {
+    "test": 0.4418052256532066,
+    "dev": 0.4418052256532066,
+    "train": 0.44434094084769443
+  },
+  "selected_test_ci": [
+    0.7055393506600344,
+    0.7838750008531187
+  ],
+  "selected_minus_baseline_ci": [
+    -0.017328002658532477,
+    0.0655165356609502
+  ],
+  "hybrid_weights": {
+    "comment_hybrid": 0.5,
+    "context_hybrid": 0.3,
+    "multitask_hybrid": 0.4
+  },
+  "confusion": [
+    [
+      176,
+      59
+    ],
+    [
+      46,
+      140
+    ]
+  ],
+  "accuracy_by_hate_speech": {
+    "no": [
+      204,
+      0.76
+    ],
+    "yes_explicit": [
+      127,
+      0.74
+    ],
+    "yes_implicit": [
+      90,
+      0.744
+    ]
+  },
+  "accuracy_by_length": {
+    "1-10": [
+      122,
+      0.713
+    ],
+    "11-25": [
+      160,
+      0.769
+    ],
+    "26-50": [
+      69,
+      0.783
+    ],
+    "51+": [
+      70,
+      0.743
+    ]
+  },
+  "accuracy_by_target": {
+    "group_lgbtqia+": [
+      37,
+      0.622
+    ],
+    "group_t": [
+      82,
+      0.768
+    ],
+    "individual_t": [
+      41,
+      0.829
+    ],
+    "none": [
+      204,
+      0.76
+    ]
+  }
+}
