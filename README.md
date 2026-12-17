@@ -78,5 +78,7 @@ at the team's request. The team is responsible for reviewing and verifying every
 
 ## Individual contributions
 |Mazen ELasyed saad    | TF-IDF baselines and the hybrid |
+
 |Wael Mounir Hussein   | MiniLM fine-tuning              |
+
 |yousry Hani Mohamed   | Multi-task learning and FGM     |
